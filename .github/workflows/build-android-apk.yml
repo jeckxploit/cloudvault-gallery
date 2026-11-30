@@ -46,6 +46,11 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '16.0'
+          build-tools-version: '35.0.0'
+          api-level: 35
+          accept-android-sdk-licenses: true
 
       - name: Install dependencies
         run: npm ci
