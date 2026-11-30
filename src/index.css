@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-ink-950 text-slate-100 antialiased;
+  background-image:
+    radial-gradient(circle at 12% -10%, rgba(124, 58, 237, 0.28), transparent 42%),
+    radial-gradient(circle at 92% 8%, rgba(14, 165, 233, 0.16), transparent 38%);
+  background-attachment: fixed;
+}
+
+/* Scrollbar tipis agar daftar album tidak mengganggu tampilan HP. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-white/15;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@layer components {
+  .tombol {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/80 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .tombol-utama {
+    @apply tombol bg-brand-600 text-white shadow-glow hover:bg-brand-500 active:scale-[0.98];
+  }
+  .tombol-sekunder {
+    @apply tombol border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 active:scale-[0.98];
+  }
+  .tombol-halus {
+    @apply tombol text-slate-300 hover:bg-white/10 hover:text-white;
+  }
+  .panel {
+    @apply rounded-2xl border border-white/10 bg-ink-900/85 shadow-card backdrop-blur;
+  }
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white
+      placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none focus:ring-2 focus:ring-brand-500/30;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400;
+  }
+}
+
+/* Area aman untuk perangkat dengan notch bila PWA berjalan fullscreen. */
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
