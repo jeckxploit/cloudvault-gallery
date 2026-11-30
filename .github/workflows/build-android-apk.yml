@@ -211,6 +211,7 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_androidSigningStoreFile: ${{ github.workspace }}/${{ env.KEYSTORE_PATH }}
           ORG_GRADLE_PROJECT_androidSigningStorePassword: ${{ env.ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ env.KEYSTORE_ALIAS }}
           ORG_GRADLE_PROJECT_androidSigningKeyAlias: ${{ env.KEYSTORE_ALIAS }}
           ORG_GRADLE_PROJECT_androidSigningKeyPassword: ${{ env.ANDROID_SIGNING_KEY_PASSWORD }}
         run: |

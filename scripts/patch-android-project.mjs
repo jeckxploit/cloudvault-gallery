@@ -33,6 +33,7 @@ await writeFile(
 const escapeGroovy = (nilai) => String(nilai).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 const storePassword = escapeGroovy(process.env.ANDROID_SIGNING_STORE_PASSWORD || 'android')
 const keyPassword = escapeGroovy(process.env.ANDROID_SIGNING_KEY_PASSWORD || 'android')
+const keyAlias = escapeGroovy(process.env.ANDROID_SIGNING_KEY_ALIAS || 'cloudvault')
 
 const signingGradle = `// Dibuat otomatis oleh scripts/patch-android-project.mjs.
 android {
@@ -40,7 +41,7 @@ android {
         ci {
             storeFile file('../android.keystore')
             storePassword '${storePassword}'
-            keyAlias 'android'
+            keyAlias '${keyAlias}'
             keyPassword '${keyPassword}'
         }
     }
