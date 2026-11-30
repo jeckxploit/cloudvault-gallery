@@ -20,7 +20,7 @@ env:
   TWA_HOST: ${{ vars.TWA_HOST != '' && vars.TWA_HOST || 'cloudvault-gallery.vercel.app' }}
   TWA_ICON_BASE: http://127.0.0.1:4173
   KEYSTORE_PATH: twa/android.keystore
-  KEYSTORE_ALIAS: android
+  KEYSTORE_ALIAS: cloudvault
 
 jobs:
   build:
