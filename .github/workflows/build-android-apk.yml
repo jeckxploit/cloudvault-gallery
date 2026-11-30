@@ -141,42 +141,59 @@ jobs:
             --manifest twa/twa-manifest.json \
             --skipVersionUpgrade
 
-      - name: Restore signing keystore
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${{ inputs.release }}" = "true" ]; then
-            for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
-              if [ -z "${!name:-}" ]; then
-                echo "::error::$name wajib diisi untuk build release."
+        - name: Restore signing keystore
+          shell: bash
+          env:
+            RELEASE_BUILD: ${{ inputs.release }}
+            KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+            KEYSTORE_ALIAS: ${{ env.KEYSTORE_ALIAS }}
+            ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+            ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+            ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          run: |
+            set -euo pipefail
+            mkdir -p "$(dirname "$KEYSTORE_PATH")"
+            CLEAN_B64="$(printf '%s' "${ANDROID_KEYSTORE_BASE64:-}" | tr -d '[:space:]')"
+            CLEAN_STORE_PASS="$(printf '%s' "${ANDROID_KEYSTORE_PASSWORD:-}" | tr -d '\r\n')"
+            CLEAN_KEY_PASS="$(printf '%s' "${ANDROID_KEY_PASSWORD:-}" | tr -d '\r\n')"
+
+            if [ "${RELEASE_BUILD:-false}" = "true" ]; then
+              if [ -z "$CLEAN_B64" ]; then
+                echo "::error::ANDROID_KEYSTORE_BASE64 wajib diisi untuk build release."
                 exit 1
               fi
-            done
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
-            KEY_PASS="$ANDROID_KEY_PASSWORD"
-          elif [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
-            KEY_PASS="$ANDROID_KEY_PASSWORD"
-          else
-            echo "Release secrets tidak lengkap; memakai debug keystore untuk build non-release."
-            keytool -genkeypair -v \
-              -keystore "$KEYSTORE_PATH" \
-              -alias "$KEYSTORE_ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass android -keypass android \
-              -dname "CN=CloudVault Gallery, OU=Development, O=CloudVault, L=Unknown, ST=Unknown, C=ID"
-            STORE_PASS="android"
-            KEY_PASS="android"
-          fi
+              if [ -z "$CLEAN_STORE_PASS" ]; then
+                echo "::error::ANDROID_KEYSTORE_PASSWORD wajib diisi untuk build release."
+                exit 1
+              fi
+              if [ -z "$CLEAN_KEY_PASS" ]; then
+                echo "::error::ANDROID_KEY_PASSWORD wajib diisi untuk build release."
+                exit 1
+              fi
+              printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE_PATH"
+              STORE_PASS="$CLEAN_STORE_PASS"
+              KEY_PASS="$CLEAN_KEY_PASS"
+            elif [ -n "$CLEAN_B64" ] && [ -n "$CLEAN_STORE_PASS" ] && [ -n "$CLEAN_KEY_PASS" ]; then
+              printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE_PATH"
+              STORE_PASS="$CLEAN_STORE_PASS"
+              KEY_PASS="$CLEAN_KEY_PASS"
+            else
+              echo "Release secrets tidak lengkap; memakai debug keystore untuk build non-release."
+              keytool -genkeypair -v \
+                -keystore "$KEYSTORE_PATH" \
+                -alias "$KEYSTORE_ALIAS" \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass android -keypass android \
+                -dname "CN=CloudVault Gallery, OU=Development, O=CloudVault, L=Unknown, ST=Unknown, C=ID"
+              STORE_PASS="android"
+              KEY_PASS="android"
+            fi
 
-          {
-            echo "ANDROID_SIGNING_STORE_PASSWORD=$STORE_PASS"
-            echo "ANDROID_SIGNING_KEY_PASSWORD=$KEY_PASS"
-          } >> "$GITHUB_ENV"
-          echo "Keystore siap: $KEYSTORE_PATH (alias: $KEYSTORE_ALIAS)"
-
+            {
+              echo "ANDROID_SIGNING_STORE_PASSWORD=$STORE_PASS"
+              echo "ANDROID_SIGNING_KEY_PASSWORD=$KEY_PASS"
+            } >> "$GITHUB_ENV"
+            echo "Keystore siap: $KEYSTORE_PATH (alias: $KEYSTORE_ALIAS)"
       - name: Patch generated Android project
         run: node scripts/patch-android-project.mjs
 
