@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TWA_HOST: ${{ vars.TWA_HOST || 'cloudvault-gallery.vercel.app' }}
+  TWA_HOST: ${{ vars.TWA_HOST != '' && vars.TWA_HOST || 'cloudvault-gallery.vercel.app' }}
   TWA_ICON_BASE: http://127.0.0.1:4173
   KEYSTORE_PATH: twa/android.keystore
   KEYSTORE_ALIAS: android
@@ -109,6 +109,7 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "$SDK_DIR/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+
       - name: Install dependencies
         run: npm ci
 
@@ -141,108 +142,105 @@ jobs:
             --manifest twa/twa-manifest.json \
             --skipVersionUpgrade
 
-        - name: Restore signing keystore
-          shell: bash
-          env:
-            RELEASE_BUILD: ${{ inputs.release }}
-            KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
-            KEYSTORE_ALIAS: ${{ env.KEYSTORE_ALIAS }}
-            ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-            ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-            ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          run: |
-            set -euo pipefail
-            mkdir -p "$(dirname "$KEYSTORE_PATH")"
-            CLEAN_B64="$(printf '%s' "${ANDROID_KEYSTORE_BASE64:-}" | tr -d '[:space:]')"
-            CLEAN_STORE_PASS="$(printf '%s' "${ANDROID_KEYSTORE_PASSWORD:-}" | tr -d '\r\n')"
-            CLEAN_KEY_PASS="$(printf '%s' "${ANDROID_KEY_PASSWORD:-}" | tr -d '\r\n')"
+      - name: Restore signing keystore
+        shell: bash
+        env:
+          RELEASE_BUILD: ${{ inputs.release }}
+          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          KEYSTORE_ALIAS: ${{ env.KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$KEYSTORE_PATH")"
+          CLEAN_B64="$(printf '%s' "${ANDROID_KEYSTORE_BASE64:-}" | tr -d '[:space:]')"
+          CLEAN_STORE_PASS="$(printf '%s' "${ANDROID_KEYSTORE_PASSWORD:-}" | tr -d '\r\n')"
+          CLEAN_KEY_PASS="$(printf '%s' "${ANDROID_KEY_PASSWORD:-}" | tr -d '\r\n')"
 
-            if [ "${RELEASE_BUILD:-false}" = "true" ]; then
-              if [ -z "$CLEAN_B64" ]; then
-                echo "::error::ANDROID_KEYSTORE_BASE64 wajib diisi untuk build release."
-                exit 1
-              fi
-              if [ -z "$CLEAN_STORE_PASS" ]; then
-                echo "::error::ANDROID_KEYSTORE_PASSWORD wajib diisi untuk build release."
-                exit 1
-              fi
-              if [ -z "$CLEAN_KEY_PASS" ]; then
-                echo "::error::ANDROID_KEY_PASSWORD wajib diisi untuk build release."
-                exit 1
-              fi
-              printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE_PATH"
-              STORE_PASS="$CLEAN_STORE_PASS"
-              KEY_PASS="$CLEAN_KEY_PASS"
-            elif [ -n "$CLEAN_B64" ] && [ -n "$CLEAN_STORE_PASS" ] && [ -n "$CLEAN_KEY_PASS" ]; then
-              printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE_PATH"
-              STORE_PASS="$CLEAN_STORE_PASS"
-              KEY_PASS="$CLEAN_KEY_PASS"
-            else
-              echo "Release secrets tidak lengkap; memakai debug keystore untuk build non-release."
-              keytool -genkeypair -v \
-                -keystore "$KEYSTORE_PATH" \
-                -alias "$KEYSTORE_ALIAS" \
-                -keyalg RSA -keysize 2048 -validity 10000 \
-                -storepass android -keypass android \
-                -dname "CN=CloudVault Gallery, OU=Development, O=CloudVault, L=Unknown, ST=Unknown, C=ID"
-              STORE_PASS="android"
-              KEY_PASS="android"
+          if [ "${RELEASE_BUILD:-false}" = "true" ]; then
+            if [ -z "$CLEAN_B64" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 wajib diisi untuk build release."
+              exit 1
             fi
+            if [ -z "$CLEAN_STORE_PASS" ]; then
+              echo "::error::ANDROID_KEYSTORE_PASSWORD wajib diisi untuk build release."
+              exit 1
+            fi
+            if [ -z "$CLEAN_KEY_PASS" ]; then
+              echo "::error::ANDROID_KEY_PASSWORD wajib diisi untuk build release."
+              exit 1
+            fi
+            printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="$CLEAN_STORE_PASS"
+            KEY_PASS="$CLEAN_KEY_PASS"
+          elif [ -n "$CLEAN_B64" ] && [ -n "$CLEAN_STORE_PASS" ] && [ -n "$CLEAN_KEY_PASS" ]; then
+            printf '%s' "$CLEAN_B64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="$CLEAN_STORE_PASS"
+            KEY_PASS="$CLEAN_KEY_PASS"
+          else
+            echo "Release secrets tidak lengkap; memakai debug keystore untuk build non-release."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$KEYSTORE_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=CloudVault Gallery, OU=Development, O=CloudVault, L=Unknown, ST=Unknown, C=ID"
+            STORE_PASS="android"
+            KEY_PASS="android"
+          fi
 
-            {
-              echo "ANDROID_SIGNING_STORE_PASSWORD=$STORE_PASS"
-              echo "ANDROID_SIGNING_KEY_PASSWORD=$KEY_PASS"
-            } >> "$GITHUB_ENV"
-            echo "Keystore siap: $KEYSTORE_PATH (alias: $KEYSTORE_ALIAS)"
+          {
+            echo "ANDROID_SIGNING_STORE_PASSWORD=$STORE_PASS"
+            echo "ANDROID_SIGNING_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+          echo "Keystore siap: $KEYSTORE_PATH (alias: $KEYSTORE_ALIAS)"
+
       - name: Patch generated Android project
         run: node scripts/patch-android-project.mjs
 
       - name: Build debug APK
         if: ${{ inputs.release != true }}
         working-directory: twa
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew assembleDebug
 
       - name: Build release APK and AAB
         if: ${{ inputs.release == true }}
         working-directory: twa
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_androidSigningStoreFile: ${{ github.workspace }}/${{ env.KEYSTORE_PATH }}
+          ORG_GRADLE_PROJECT_androidSigningStorePassword: ${{ env.ANDROID_SIGNING_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_androidSigningKeyAlias: ${{ env.KEYSTORE_ALIAS }}
+          ORG_GRADLE_PROJECT_androidSigningKeyPassword: ${{ env.ANDROID_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew assembleRelease bundleRelease
 
       - name: Upload debug artifact
         if: ${{ inputs.release != true }}
         uses: actions/upload-artifact@v4
         with:
-          name: cloudvault-gallery-debug
-          if-no-files-found: error
-          path: |
-            twa/app/build/outputs/apk/debug/app-debug.apk
-            twa/twa-manifest.json
+          name: cloudvault-debug-apk
+          path: twa/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload release artifacts
         if: ${{ inputs.release == true }}
         uses: actions/upload-artifact@v4
         with:
-          name: cloudvault-gallery-release
-          if-no-files-found: error
+          name: cloudvault-release-bundles
           path: |
-            twa/app/build/outputs/apk/release/app-release.apk
-            twa/app/build/outputs/bundle/release/app-release.aab
-            twa/twa-manifest.json
+            twa/app/build/outputs/apk/release/*.apk
+            twa/app/build/outputs/bundle/release/*.aab
 
       - name: Publish GitHub Release
-        if: ${{ inputs.release == true }}
+        if: ${{ inputs.release == true && github.event_name == 'workflow_dispatch' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v${{ github.run_number }}-${{ github.run_attempt }}
-          name: Android TWA v${{ github.run_number }}
-          body: |
-            APK dan AAB Android TWA CloudVault Gallery.
-
-            Sebelum mempublikasikan ke Play Store, ganti `REPLACE_WITH_SHA256_FINGERPRINT`
-            di `public/.well-known/assetlinks.json` dengan fingerprint keystore rilis yang dipakai,
-            lalu deploy ulang ke Vercel.
           generate_release_notes: true
           files: |
-            twa/app/build/outputs/apk/release/app-release.apk
-            twa/app/build/outputs/bundle/release/app-release.aab
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            twa/app/build/outputs/apk/release/*.apk
+            twa/app/build/outputs/bundle/release/*.aab
