@@ -8,7 +8,7 @@ const AKUN_DEMO = [
 ]
 
 /** Layar masuk/daftar sekaligus layar "perangkat baru" setelah simulasi reset. */
-export function AuthScreen({ resetInfo, authLoading, onMasuk, onDaftar, pwa }) {
+export function AuthScreen({ resetInfo, authLoading, onMasuk, onDaftar }) {
   const [tab, setTab] = useState('masuk')
   const [email, setEmail] = useState(isDemoMode ? AKUN_DEMO[0].email : '')
   const [password, setPassword] = useState(isDemoMode ? AKUN_DEMO[0].password : '')
@@ -59,7 +59,7 @@ export function AuthScreen({ resetInfo, authLoading, onMasuk, onDaftar, pwa }) {
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
-            { ikon: 'install', judul: 'Pasang PWA', isi: 'Buka seperti aplikasi native' },
+            { ikon: 'sparkles', judul: 'Aplikasi Android', isi: 'Didistribusikan sebagai TWA' },
             { ikon: 'cloudUp', judul: 'Backup otomatis', isi: 'Setiap perubahan tersimpan' },
             { ikon: 'restore', judul: 'Pulihkan instan', isi: 'Setelah reset / ganti HP' }
           ].map((item) => (
@@ -70,12 +70,6 @@ export function AuthScreen({ resetInfo, authLoading, onMasuk, onDaftar, pwa }) {
             </div>
           ))}
         </div>
-
-        {pwa.isInstallable && (
-          <button type="button" onClick={pwa.install} className="tombol-sekunder mt-5">
-            <Icon name="install" className="h-4 w-4" /> Instal aplikasi dulu
-          </button>
-        )}
       </div>
 
       <div className="panel w-full max-w-md p-6 sm:p-7">

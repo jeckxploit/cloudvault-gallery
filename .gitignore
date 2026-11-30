@@ -8,3 +8,6 @@ dev-dist/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+.vercel
+.env*
+twa/

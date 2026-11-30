@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.cloudvault_gallery.twa",
+      "sha256_cert_fingerprints": ["0E:D4:C8:A8:E4:41:82:DC:22:4F:7B:B8:CB:B5:B6:9B:E9:DB:B8:2D:F1:0F:7B:AD:FE:CD:EE:E6:9D:79:17:46"]
+    }
+  }
+]

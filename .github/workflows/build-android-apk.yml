@@ -1,0 +1,169 @@
+name: Build Android TWA
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Build & publish signed release APK/AAB'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-twa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TWA_HOST: ${{ vars.TWA_HOST || 'cloudvault-gallery.vercel.app' }}
+  TWA_ICON_BASE: http://127.0.0.1:4173
+  KEYSTORE_PATH: twa/android.keystore
+  KEYSTORE_ALIAS: android
+  ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+  ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare TWA manifest (non-interactive)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          node -e "const fs=require('fs'); const p=require('path').join(process.env.HOME,'.bubblewrap'); fs.mkdirSync(p,{recursive:true}); fs.writeFileSync(require('path').join(p,'config.json'), JSON.stringify({jdkPath:process.env.JAVA_HOME||'/usr/lib/jvm/java-17-openjdk-amd64',androidSdkPath:process.env.ANDROID_HOME||process.env.ANDROID_SDK_ROOT||'/usr/local/lib/android/sdk'}))"
+          echo "Bubblewrap JDK: ${JAVA_HOME:-default}"
+          echo "Bubblewrap SDK: $SDK_PATH"
+          node scripts/prepare-twa.mjs
+
+      - name: Update Android project with Bubblewrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/serve-public.mjs &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS "$TWA_ICON_BASE/manifest.json" -o /dev/null && \
+               curl -fsS "$TWA_ICON_BASE/icons/icon-512.png" -o /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$TWA_ICON_BASE/manifest.json" -o /dev/null
+          curl -fsS "$TWA_ICON_BASE/icons/icon-512.png" -o /dev/null
+          npx --yes @bubblewrap/cli@1.28.0 update \
+            --directory twa \
+            --manifest twa/twa-manifest.json \
+            --skipVersionUpgrade
+
+      - name: Restore signing keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.release }}" = "true" ]; then
+            for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+              if [ -z "${!name:-}" ]; then
+                echo "::error::$name wajib diisi untuk build release."
+                exit 1
+              fi
+            done
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_PASS="$ANDROID_KEY_PASSWORD"
+          elif [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_PASS="$ANDROID_KEY_PASSWORD"
+          else
+            echo "Release secrets tidak lengkap; memakai debug keystore untuk build non-release."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$KEYSTORE_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=CloudVault Gallery, OU=Development, O=CloudVault, L=Unknown, ST=Unknown, C=ID"
+            STORE_PASS="android"
+            KEY_PASS="android"
+          fi
+
+          {
+            echo "ANDROID_SIGNING_STORE_PASSWORD=$STORE_PASS"
+            echo "ANDROID_SIGNING_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+          echo "Keystore siap: $KEYSTORE_PATH (alias: $KEYSTORE_ALIAS)"
+
+      - name: Patch generated Android project
+        run: node scripts/patch-android-project.mjs
+
+      - name: Build debug APK
+        if: ${{ inputs.release != true }}
+        working-directory: twa
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+
+      - name: Build release APK and AAB
+        if: ${{ inputs.release == true }}
+        working-directory: twa
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Upload debug artifact
+        if: ${{ inputs.release != true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudvault-gallery-debug
+          if-no-files-found: error
+          path: |
+            twa/app/build/outputs/apk/debug/app-debug.apk
+            twa/twa-manifest.json
+
+      - name: Upload release artifacts
+        if: ${{ inputs.release == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudvault-gallery-release
+          if-no-files-found: error
+          path: |
+            twa/app/build/outputs/apk/release/app-release.apk
+            twa/app/build/outputs/bundle/release/app-release.aab
+            twa/twa-manifest.json
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ github.run_number }}-${{ github.run_attempt }}
+          name: Android TWA v${{ github.run_number }}
+          body: |
+            APK dan AAB Android TWA CloudVault Gallery.
+
+            Sebelum mempublikasikan ke Play Store, ganti `REPLACE_WITH_SHA256_FINGERPRINT`
+            di `public/.well-known/assetlinks.json` dengan fingerprint keystore rilis yang dipakai,
+            lalu deploy ulang ke Vercel.
+          generate_release_notes: true
+          files: |
+            twa/app/build/outputs/apk/release/app-release.apk
+            twa/app/build/outputs/bundle/release/app-release.aab
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

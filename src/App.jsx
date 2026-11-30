@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useGallery } from './store/GalleryContext.jsx'
-import { usePwaInstall } from './hooks/usePwaInstall.js'
 import { filterFoto, daftarFilter } from './utils/gallery.js'
 import { formatDateTime } from './utils/format.js'
 import { isDemoMode } from './config/env.js'
 import { Header } from './components/Header.jsx'
-import { InstallBanner } from './components/InstallBanner.jsx'
 import { RestoreBanner } from './components/RestoreBanner.jsx'
 import { Toolbar } from './components/Toolbar.jsx'
 import { PhotoGrid } from './components/PhotoGrid.jsx'
@@ -19,7 +17,6 @@ import { Icon } from './components/Icons.jsx'
 
 export default function App() {
   const galeri = useGallery()
-  const pwa = usePwaInstall()
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('newest')
@@ -69,7 +66,6 @@ export default function App() {
           authLoading={galeri.authLoading}
           onMasuk={galeri.masuk}
           onDaftar={galeri.daftar}
-          pwa={pwa}
         />
         <Toast toast={galeri.toast} onTutup={galeri.tutupToast} />
       </>
@@ -104,7 +100,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen safe-bottom">
-      <Header status={galeri.status} account={galeri.account} pwa={pwa} onBukaAkun={() => setModal('akun')} />
+      <Header status={galeri.status} account={galeri.account} onBukaAkun={() => setModal('akun')} />
 
       <main className="mx-auto max-w-7xl px-3 pt-5 sm:px-6 sm:pt-7">
         {galeri.needsRestore ? (
@@ -116,8 +112,6 @@ export default function App() {
           />
         ) : (
           <>
-            <InstallBanner pwa={pwa} />
-
             <section className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-brand-300">

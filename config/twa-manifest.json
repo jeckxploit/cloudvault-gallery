@@ -1,0 +1,56 @@
+{
+  "packageId": "app.vercel.cloudvault_gallery.twa",
+  "host": "cloudvault-gallery.vercel.app",
+  "name": "CloudVault Gallery",
+  "launcherName": "CloudVault",
+  "display": "standalone",
+  "displayOverride": ["standalone", "minimal-ui"],
+  "themeColor": "#7c3aed",
+  "themeColorDark": "#0b1020",
+  "navigationColor": "#0b1020",
+  "navigationColorDark": "#0b1020",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#0b1020",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "http://127.0.0.1:4173/icons/icon-512.png",
+  "maskableIconUrl": "http://127.0.0.1:4173/icons/icon-512-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Unggah Foto",
+      "shortName": "Unggah",
+      "url": "https://cloudvault-gallery.vercel.app/?action=upload",
+      "chosenIconUrl": "http://127.0.0.1:4173/icons/icon-192.png"
+    },
+    {
+      "name": "Pulihkan dari Cloud",
+      "shortName": "Pulihkan",
+      "url": "https://cloudvault-gallery.vercel.app/?action=restore",
+      "chosenIconUrl": "http://127.0.0.1:4173/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap",
+  "webManifestUrl": "https://cloudvault-gallery.vercel.app/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://cloudvault-gallery.vercel.app/",
+  "minSdkVersion": 24,
+  "orientation": "portrait-primary",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

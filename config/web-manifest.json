@@ -1,0 +1,24 @@
+{
+  "name": "CloudVault Gallery",
+  "short_name": "CloudVault",
+  "description": "Galeri foto PWA dengan backup cloud dan pemulihan instan saat ganti perangkat.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#7c3aed",
+  "lang": "id",
+  "scope": "/",
+  "dir": "ltr",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "categories": ["photo", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Unggah Foto", "short_name": "Unggah", "url": "/?action=upload" },
+    { "name": "Pulihkan dari Cloud", "short_name": "Pulihkan", "url": "/?action=restore" }
+  ]
+}

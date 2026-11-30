@@ -3,7 +3,7 @@ import { inisial } from '../utils/format.js'
 import { Icon } from './Icons.jsx'
 import { StatusPill } from './StatusPill.jsx'
 
-export function Header({ status, account, pwa, onBukaAkun }) {
+export function Header({ status, account, onBukaAkun }) {
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-950/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-3 sm:px-6">
@@ -21,12 +21,6 @@ export function Header({ status, account, pwa, onBukaAkun }) {
 
         <div className="ml-auto flex items-center gap-2">
           <StatusPill status={status} />
-          {pwa.isInstallable && (
-            <button type="button" className="tombol-sekunder !px-2.5" onClick={pwa.install} title="Instal aplikasi">
-              <Icon name="install" className="h-4 w-4" />
-              <span className="hidden lg:inline">Instal</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={onBukaAkun}
